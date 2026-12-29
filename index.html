@@ -365,8 +365,8 @@
             </div>
             <div class="field-group">
               <label class="field-label" for="fillerToleranceScale">Filler Tolerance (√runs)</label>
-              <input type="number" id="fillerToleranceScale" class="field-input" value="0.4" step="0.1" min="0" max="10">
-              <div class="hint">Allowed fillers = floor(tolerance × √scored runs). For example, 0.1 allows 0 fillers among 4 runs; 0.5 allows 1 among 4. Excess fillers use Filler Penalty Decay.</div>
+              <input type="number" id="fillerToleranceScale" class="field-input" value="0.2" step="0.1" min="0" max="10">
+              <div class="hint">Allowed fillers = round(tolerance × √scored runs). For example, 0.1 allows 0 fillers among 4 runs; 0.4 allows 1. Excess fillers use Filler Penalty Decay.</div>
             </div>
             <div class="field-group">
               <label class="field-label" for="fillerDecay">Filler Penalty Decay</label>
@@ -448,7 +448,7 @@
           <div><code>11.</code> Each other scored run starts with Weight × (End/M)^K × Decay^max(0, rank−2) × order factor × coverage × nerve factor × Noclip Factor. Rank is by descending End % among non-trimmed runs.</div>
           <div><code>12.</code> Other-run contribution is 0 when End/M ≤ 59%, 30% of the starting contribution when 59% &lt; End/M &lt; 69%, and the full starting contribution at 69% or above. A run with nerve- and noclip-adjusted progress above 10% and at most 59% of M triggers auto-fail unless it belongs to a qualifying complementary coverage pair.</div>
           <div><code>13.</code> Order factor is Pre-Peak Multiplier for attempts before the peak, or Post-Peak Multiplier for attempts after it.</div>
-          <div><code>14.</code> Allowed fillers = floor(Filler Tolerance × √scored-run count). Excess filler = max(0, low-value scored-run count − allowed fillers). Filler multiplier = Filler Penalty Decay^excess filler.</div>
+          <div><code>14.</code> Allowed fillers = round(Filler Tolerance × √scored-run count). Excess filler = max(0, low-value scored-run count − allowed fillers). Filler multiplier = Filler Penalty Decay^excess filler.</div>
           <div><code>15.</code> When time-based nerves are enabled, total post-peak nerve multiplier = e^(−Nerve Rate × sum of reached seconds for scored post-peak runs). Score = (peak contribution + other contributions) × filler multiplier × total post-peak nerve multiplier.</div>
           <div><code>16.</code> Equivalent Precision = whole-level precision × product of (segment precision / whole-level precision)^(segment coverage/100). Precision Factor = Equivalent Precision / Reference Precision.</div>
           <div><code>17.</code> Combined Level Factor = product of (segment difficulty/100)^(segment coverage/100) for segments with a difficulty value; blank difficulty means no modifier.</div>
