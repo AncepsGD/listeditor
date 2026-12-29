@@ -8,13 +8,8 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>External List Editor</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261006">
+  <link rel="stylesheet" href="styles.css?v=20261227-ranking-filters">
 </head>
 
 <body>
@@ -33,10 +28,10 @@
       <span class="logo-title">External List Editor</span>
     </div>
     <div class="header-actions">
-      <button id="settings-btn" class="btn" title="Settings">⚙ Settings</button>
-      <button id="reset-btn" class="btn btn-danger hidden">↺ Reset</button>
+      <button id="settings-btn" class="btn" title="Settings">Settings</button>
+      <button id="reset-btn" class="btn btn-danger hidden">Reset</button>
       <div class="export-dropdown-wrap">
-        <button id="export-main-btn" class="btn btn-success" title="Export options">⬇ Export ▾</button>
+        <button id="export-main-btn" class="btn btn-success" title="Export options">Export</button>
         <div id="export-menu" class="export-menu hidden">
           <button class="export-menu-item" id="export-json-copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> Copy JSON</button>
           <button class="export-menu-item" id="export-json-download"><i class="fa-solid fa-download" aria-hidden="true"></i> Download JSON</button>
@@ -51,8 +46,8 @@
 
     <div class="tab-bar">
       <button class="tab active" data-tab="import">Import</button>
-      <button class="tab" data-tab="comparison">Comparison</button>
       <button class="tab" data-tab="rankings">Rankings</button>
+      <button class="tab" data-tab="comparison">Comparison</button>
       <button class="tab" data-tab="consistency">Consistency</button>
     </div>
 
@@ -69,7 +64,7 @@
           <div class="dropzone-sub">.json .txt .csv</div>
         </div>
         <div class="import-divider">or</div>
-        <button class="btn btn-primary paste-trigger" data-type="main" id="paste-btn-main">⌨ Paste</button>
+        <button class="btn btn-primary paste-trigger" data-type="main" id="paste-btn-main"><i class="fa-solid fa-keyboard" aria-hidden="true"></i> Paste</button>
         <div class="paste-area hidden" data-type="main" id="paste-area-main">
           <textarea class="paste-textarea" placeholder="Paste your data here..." data-type="main"
             id="paste-textarea-main"></textarea>
@@ -107,7 +102,7 @@
           <div class="dropzone-sub">.json .txt .csv</div>
         </div>
         <div class="import-divider">or</div>
-        <button class="btn btn-primary paste-trigger" data-type="pending" id="paste-btn-pending">⌨ Paste</button>
+        <button class="btn btn-primary paste-trigger" data-type="pending" id="paste-btn-pending"><i class="fa-solid fa-keyboard" aria-hidden="true"></i> Paste</button>
         <div class="paste-area hidden" data-type="pending" id="paste-area-pending">
           <textarea class="paste-textarea" placeholder="Paste your data here..." data-type="pending"
             id="paste-textarea-pending"></textarea>
@@ -118,7 +113,7 @@
         </div>
         <div class="import-error" data-type="pending"></div>
         <div class="import-panel-actions">
-          <button id="back-from-pending-btn" class="btn">← Back</button>
+          <button id="back-from-pending-btn" class="btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
         </div>
       </div>
 
@@ -134,7 +129,7 @@
           <div class="dropzone-sub">.json .txt .csv</div>
         </div>
         <div class="import-divider">or</div>
-        <button class="btn btn-primary paste-trigger" data-type="replace" id="paste-btn-replace">⌨ Paste</button>
+        <button class="btn btn-primary paste-trigger" data-type="replace" id="paste-btn-replace"><i class="fa-solid fa-keyboard" aria-hidden="true"></i> Paste</button>
         <div class="paste-area hidden" data-type="replace" id="paste-area-replace">
           <textarea class="paste-textarea" placeholder="Paste your data here..." data-type="replace"
             id="paste-textarea-replace"></textarea>
@@ -145,7 +140,7 @@
         </div>
         <div class="import-error" data-type="replace"></div>
         <div class="import-panel-actions">
-          <button id="back-from-replace-btn" class="btn">← Back</button>
+          <button id="back-from-replace-btn" class="btn"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back</button>
         </div>
       </div>
     </div>
@@ -184,11 +179,13 @@
         <div id="insertion-progress"></div>
 
         <div class="arena-controls">
-          <button id="undo-btn" class="btn" disabled>↩ Undo</button>
-          <button id="skip-btn" class="btn">✕ Cancel Placement</button>
+          <button id="undo-btn" class="btn" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Undo</button>
+          <button id="skip-btn" class="btn"><i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancel Placement</button>
           <div class="arena-controls-divider"></div>
-          <button id="add-level-btn" class="btn btn-primary">＋ Add Level</button>
+          <button id="add-level-btn" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add Level</button>
         </div>
+
+        <div id="comparison-target-picker" class="comparison-target-picker" role="group" aria-label="Choose comparison reference"></div>
 
         <div id="arena">
           <div class="level-card">
@@ -220,11 +217,6 @@
 
     <div id="consistency-tab" class="tab-content">
       <section class="consistency-page">
-        <div class="consistency-hero">
-          <h3>Consistency Validation Checker</h3>
-          <p>Evaluate whether consistency achievements are valid for the set baseline.</p>
-        </div>
-
         <div class="consistency-profile-bar">
           <span class="consistency-profile-title">Consistency</span>
           <select id="consistencyProfileSelect" class="field-input" aria-label="Saved consistency profiles">
@@ -274,7 +266,7 @@
             <h4>Level Segment Modifiers</h4>
             <div class="hint" style="margin-bottom: 12px;">Each entry can modify relative difficulty and/or set precision (σ/s) for that section. Sections are independent and may overlap. Leave Difficulty blank for no difficulty modifier, or Precision blank to use the whole-level precision.</div>
             <div id="lpContainer"></div>
-            <button class="btn btn-primary" id="addLp" type="button">＋ Add segment</button>
+            <button class="btn btn-primary" id="addLp" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add segment</button>
           </div>
         </div>
 
@@ -304,7 +296,7 @@
         </div>
 
         <details class="consistency-advanced">
-          <summary>Advanced options</summary>
+          <summary>Advanced options (not saved)</summary>
           <div class="consistency-advanced-body">
             <div class="field-group">
               <label class="field-label" for="nerveRate">Nerve Rate (per second)</label>
@@ -372,13 +364,13 @@
               <div class="hint">Nerve-adjusted progress must reach this % of the peak to qualify</div>
             </div>
             <div class="field-group">
-              <label class="field-label" for="fillerLimitPercent">Max Filler Allowed (% of runs)</label>
-              <input type="number" id="fillerLimitPercent" class="field-input" value="26" step="1" min="0" max="100">
-              <div class="hint">Share of scored runs allowed below the Filler Threshold without a penalty. Excess low-value runs are penalized using Filler Penalty Decay.</div>
+              <label class="field-label" for="fillerToleranceScale">Filler Tolerance (√runs)</label>
+              <input type="number" id="fillerToleranceScale" class="field-input" value="0.4" step="0.1" min="0" max="10">
+              <div class="hint">Allowed fillers = floor(tolerance × √scored runs). For example, 0.1 allows 0 fillers among 4 runs; 0.5 allows 1 among 4. Excess fillers use Filler Penalty Decay.</div>
             </div>
             <div class="field-group">
               <label class="field-label" for="fillerDecay">Filler Penalty Decay</label>
-              <input type="number" id="fillerDecay" class="field-input" value="0.85" step="0.01" min="0" max="1">
+              <input type="number" id="fillerDecay" class="field-input" value="0.62" step="0.01" min="0" max="1">
               <div class="hint">Score is multiplied by this per excess filler run</div>
             </div>
           </div>
@@ -390,7 +382,7 @@
             <div class="hint" style="margin-bottom: 12px;">Enter runs in attempt order. Start % is 0 unless the attempt
               began from a checkpoint or start position further into the level. End % is capped at 100. Enable “Noclip used” on a run to record its mod menu, death percentages, and accuracy. Deaths and accuracy apply an exponential reduction to that run's score credit and qualification progress.</div>
             <div id="runsContainer"></div>
-            <button class="btn btn-primary" id="addRun" type="button">＋ Add run</button>
+            <button class="btn btn-primary" id="addRun" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add run</button>
           </div>
         </div>
 
@@ -456,7 +448,7 @@
           <div><code>11.</code> Each other scored run starts with Weight × (End/M)^K × Decay^max(0, rank−2) × order factor × coverage × nerve factor × Noclip Factor. Rank is by descending End % among non-trimmed runs.</div>
           <div><code>12.</code> Other-run contribution is 0 when End/M ≤ 59%, 30% of the starting contribution when 59% &lt; End/M &lt; 69%, and the full starting contribution at 69% or above. A run with nerve- and noclip-adjusted progress above 10% and at most 59% of M triggers auto-fail unless it belongs to a qualifying complementary coverage pair.</div>
           <div><code>13.</code> Order factor is Pre-Peak Multiplier for attempts before the peak, or Post-Peak Multiplier for attempts after it.</div>
-          <div><code>14.</code> Excess filler = max(0, low-value scored-run count − ceil(scored-run count × allowed filler %)). Filler multiplier = Filler Penalty Decay^excess filler.</div>
+          <div><code>14.</code> Allowed fillers = floor(Filler Tolerance × √scored-run count). Excess filler = max(0, low-value scored-run count − allowed fillers). Filler multiplier = Filler Penalty Decay^excess filler.</div>
           <div><code>15.</code> When time-based nerves are enabled, total post-peak nerve multiplier = e^(−Nerve Rate × sum of reached seconds for scored post-peak runs). Score = (peak contribution + other contributions) × filler multiplier × total post-peak nerve multiplier.</div>
           <div><code>16.</code> Equivalent Precision = whole-level precision × product of (segment precision / whole-level precision)^(segment coverage/100). Precision Factor = Equivalent Precision / Reference Precision.</div>
           <div><code>17.</code> Combined Level Factor = product of (segment difficulty/100)^(segment coverage/100) for segments with a difficulty value; blank difficulty means no modifier.</div>
@@ -476,9 +468,52 @@
           <div class="rankings-header-actions">
             <input type="text" id="filter-input" class="filter-input" placeholder="Search levels and data…" />
             <button id="bulk-fields-btn" class="btn">Bulk Fields</button>
-            <button id="rankings-add-level-btn" class="btn btn-primary">＋ Add Level</button>
+            <button id="rankings-add-level-btn" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add Level</button>
           </div>
         </div>
+
+        <details id="rankings-filter-panel" class="rankings-filter-panel">
+          <summary><i class="fa-solid fa-filter" aria-hidden="true"></i> Filters &amp; Saved Views</summary>
+          <div class="ranking-filter-grid">
+            <label>
+              Tag
+              <select id="ranking-tag-filter" class="field-input">
+                <option value="">All tags</option>
+              </select>
+            </label>
+            <label>
+              Creator
+              <select id="ranking-creator-filter" class="field-input">
+                <option value="">All creators</option>
+              </select>
+            </label>
+            <label>
+              Variant status
+              <select id="ranking-variant-filter" class="field-input">
+                <option value="any">All levels</option>
+                <option value="base">Base levels only</option>
+                <option value="variant">Variants only</option>
+              </select>
+            </label>
+            <label>
+              Missing data
+              <select id="ranking-missing-filter" class="field-input">
+                <option value="">No missing-data filter</option>
+                <option value="__any_missing_field__">Missing any field</option>
+              </select>
+            </label>
+          </div>
+          <div class="ranking-filter-save-row">
+            <select id="ranking-saved-filter-select" class="field-input" aria-label="Saved filter sets">
+              <option value="">Saved filter sets</option>
+            </select>
+            <input id="ranking-filter-name" class="field-input" type="text" maxlength="80"
+              placeholder="Name these filters" aria-label="Name these filters">
+            <button id="ranking-filter-save-btn" class="btn btn-primary" type="button" data-ranking-filter-action="save">Save</button>
+            <button id="ranking-filter-apply-btn" class="btn" type="button" data-ranking-filter-action="apply" disabled>Apply</button>
+            <button id="ranking-filter-delete-btn" class="btn btn-danger" type="button" data-ranking-filter-action="delete" disabled>Delete</button>
+          </div>
+        </details>
 
         <div id="rankings-summary" class="rankings-summary"></div>
 
@@ -497,7 +532,7 @@
     <div class="modal level-editor-modal">
       <div class="modal-header">
         <h3 id="modal-title">Edit Level</h3>
-        <button class="modal-close" id="modal-close-btn">✕</button>
+        <button class="modal-close" id="modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <p class="editor-form-hint">Edit every value, including nested object properties and array items. Values retain their JSON types.</p>
@@ -508,7 +543,7 @@
         <div id="modal-fields" class="editor-fields"></div>
         <div class="editor-add-field">
           <textarea id="modal-new-field-name" class="field-input" rows="2" placeholder="Field names (one per line)" aria-label="Field names, one per line"></textarea>
-          <button class="btn" id="modal-add-field" type="button">＋ Add fields</button>
+          <button class="btn" id="modal-add-field" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add fields</button>
         </div>
         <div class="field-group" id="modal-status-group">
           <label class="field-label">Add to</label>
@@ -533,7 +568,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Settings</h3>
-        <button class="modal-close" id="settings-modal-close-btn">✕</button>
+        <button class="modal-close" id="settings-modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div class="settings-section">
@@ -643,7 +678,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Custom Fields</h3>
-        <button class="modal-close" id="custom-values-modal-close-btn">✕</button>
+        <button class="modal-close" id="custom-values-modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div class="custom-values-section">
@@ -686,7 +721,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Column Manager</h3>
-        <button class="modal-close" id="columns-modal-close-btn">✕</button>
+        <button class="modal-close" id="columns-modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div class="column-manager-panel">
@@ -709,7 +744,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Bulk Field Editor</h3>
-        <button class="modal-close" id="bulk-fields-close-btn">✕</button>
+        <button class="modal-close" id="bulk-fields-close-btn" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <p class="editor-form-hint">Enter one field name per line. "Add" creates blank fields on every level and keeps existing values. The "Remove" option deletes the fields and their associated values from every level.</p>
@@ -728,7 +763,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-primary" id="bulk-fields-add-btn">＋ Add to all levels</button>
+        <button class="btn btn-primary" id="bulk-fields-add-btn"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add to all levels</button>
         <button class="btn btn-danger" id="bulk-fields-remove-btn">Remove from all levels</button>
         <button class="btn" id="bulk-fields-cancel-btn">Close</button>
       </div>
@@ -739,7 +774,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3 data-update-title>Preset Updates Available</h3>
-        <button class="modal-close" id="update-preview-close-btn">✕</button>
+        <button class="modal-close" id="update-preview-close-btn" aria-label="Close"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
       <div class="modal-body">
         <div data-update-content style="max-height: 300px; overflow-y: auto; font-size: 0.9em; line-height: 1.5;">
@@ -754,24 +789,24 @@
 
   <div id="toast"></div>
 
-  <script type="module" src="state.js?v=20261002"></script>
-  <script type="module" src="state.utils.js?v=20261002"></script>
-  <script type="module" src="state.levels.js?v=20261002"></script>
-  <script type="module" src="state.config.js?v=20261002"></script>
+  <script type="module" src="state.js?v=20261227-ranking-filters"></script>
+  <script type="module" src="state.utils.js?v=20261227-variant-support"></script>
+  <script type="module" src="state.levels.js?v=20261227-preset-cache"></script>
+  <script type="module" src="state.config.js?v=20261227-fontawesome"></script>
   <script type="module" src="state.fields.js?v=20261002"></script>
   <script type="module" src="state.settings.js?v=20261002"></script>
   <script type="module" src="state.columns.js?v=20261002"></script>
   <script type="module" src="state.custom.js?v=20261002"></script>
   <script type="module" src="state.schema.js?v=20261002"></script>
 
-  <script type="module" src="logic.js?v=20261002"></script>
+  <script type="module" src="logic.js?v=20261227-comparison-cycle"></script>
   <script type="module" src="render.utils.js?v=20261002"></script>
-  <script type="module" src="render.rows.js?v=20261002"></script>
-  <script type="module" src="render.split.js?v=20261002"></script>
-  <script type="module" src="render.modals.js?v=20261004"></script>
-  <script type="module" src="render.table.js?v=20261002"></script>
-  <script type="module" src="render.main.js?v=20261002"></script>
-  <script type="module" src="init.js?v=20261015"></script>
+  <script type="module" src="render.rows.js?v=20261227-fontawesome"></script>
+  <script type="module" src="render.split.js?v=20261227-ranking-filters"></script>
+  <script type="module" src="render.modals.js?v=20261227-fontawesome"></script>
+  <script type="module" src="render.table.js?v=20261227-ranking-filters"></script>
+  <script type="module" src="render.main.js?v=20261227-ranking-filters"></script>
+  <script type="module" src="init.js?v=20261227-variant-support"></script>
   <script src="consistency.js?v=20261007-38"></script>
 </body>
 

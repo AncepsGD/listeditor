@@ -1,4 +1,4 @@
-import { renderComparison, renderPendingSelector, renderRankings, renderContradictions, renderStats } from './render.split.js';
+import { renderComparison, renderPendingSelector, renderRankings, renderContradictions, renderStats } from './render.split.js?v=20261227-ranking-filters';
 
 export function renderAll() {
   renderComparison();

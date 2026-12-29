@@ -693,7 +693,7 @@ function createStructuredValueEditor(value, type = inferModalValueType(value), f
     const addButton = document.createElement('button');
     addButton.className = 'btn btn-xs';
     addButton.type = 'button';
-    addButton.textContent = '＋ Property';
+    addButton.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> Property';
     const hasProperty = (objectEntries, key) => Array.from(objectEntries.children).some(entry =>
       entry.classList.contains('object-entry')
       && entry.querySelector('.structured-key').value.trim() === key
@@ -739,7 +739,7 @@ function createStructuredValueEditor(value, type = inferModalValueType(value), f
     const bulkButton = document.createElement('button');
     bulkButton.className = 'btn btn-xs';
     bulkButton.type = 'button';
-    bulkButton.textContent = '＋ Apply properties';
+    bulkButton.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> Apply properties';
     bulkButton.addEventListener('click', () => {
       const keys = [...new Set(bulkInput.value
         .split(/\r?\n/)
@@ -840,7 +840,7 @@ function createStructuredValueEditor(value, type = inferModalValueType(value), f
     const addButton = document.createElement('button');
     addButton.className = 'btn btn-xs';
     addButton.type = 'button';
-    addButton.textContent = '＋ Item';
+    addButton.innerHTML = '<i class="fa-solid fa-plus" aria-hidden="true"></i> Item';
     addButton.addEventListener('click', () => {
       const newItem = getNewItemTemplate();
       entries.appendChild(createStructuredEntry(null, newItem.value, fieldKey, newItem.type, newItem.types));
@@ -1634,9 +1634,7 @@ function ensureImportPreviewPanel() {
 
 export function buildSchemaRowHtml(field, i) {
   const TYPE_OPTIONS = ['text', 'number', 'boolean', 'enum', 'date', 'url', 'tags', 'json'];
-  const typeLabel = {
-    text: '📝', number: '#', boolean: '☑', enum: '📋', date: '📅', url: '🔗', tags: '🏷', json: '{ }'
-  };
+  const typeLabel = { number: '#', json: '{ }' };
   const sample = field.sampleValues.slice(0, 2).join(' · ');
   const sampleDisplay = sample.length > 70 ? sample.slice(0, 70) + '…' : sample;
   const enumHint = field.type === 'enum' && field.enumOptions.length
@@ -1650,14 +1648,14 @@ export function buildSchemaRowHtml(field, i) {
     </td>
     <td class="schema-key-cell" title="${escHtml(field.id)}">
       <code class="schema-key-code">${escHtml(field.id)}</code>
-      ${field.isBuiltin ? '<span class="schema-builtin-badge" title="Built-in field">★</span>' : ''}
+      ${field.isBuiltin ? '<span class="schema-builtin-badge" title="Built-in field"><i class="fa-solid fa-star" aria-hidden="true"></i></span>' : ''}
     </td>
     <td class="schema-label-cell">
       <input type="text" class="schema-field-label field-input" data-idx="${i}" value="${escHtml(field.label)}" placeholder="Display label">
     </td>
     <td class="schema-type-cell">
       <select class="schema-field-type field-input" data-idx="${i}">
-        ${TYPE_OPTIONS.map(t => `<option value="${t}"${field.type === t ? ' selected' : ''}>${typeLabel[t] || ''} ${t}</option>`).join('')}
+        ${TYPE_OPTIONS.map(t => `<option value="${t}"${field.type === t ? ' selected' : ''}>${typeLabel[t] ? `${typeLabel[t]} ` : ''}${t}</option>`).join('')}
       </select>
     </td>
     <td class="schema-flag-cell">
@@ -1704,7 +1702,7 @@ export function renderImportPreview() {
       </div>
       <div class="schema-template-row">
         <input type="text" id="schema-template-name-input" class="field-input" placeholder="New template name&hellip;">
-        <button id="schema-save-template-btn" class="btn">💾 Save Template</button>
+        <button id="schema-save-template-btn" class="btn"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Template</button>
       </div>
     </div>
   `;

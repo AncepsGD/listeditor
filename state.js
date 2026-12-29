@@ -1,7 +1,7 @@
-import * as stateUtils from './state.utils.js';
-import * as stateLevels from './state.levels.js';
+import * as stateUtils from './state.utils.js?v=20261227-variant-support';
+import * as stateLevels from './state.levels.js?v=20261227-preset-cache';
 import * as stateSettings from './state.settings.js';
-import * as stateConfig from './state.config.js';
+import * as stateConfig from './state.config.js?v=20261227-level-runs';
 import * as stateColumns from './state.columns.js';
 import * as stateCustom from './state.custom.js';
 import * as stateFields from './state.fields.js';
@@ -30,6 +30,7 @@ export const state = {
   rankingsScrollState: null,
   resetRankingDetailsToDefault: false,
   rankingFilter: '',
+  rankingFilters: { tag: '', creator: '', variant: 'any', missing: '' },
   lastImportWasArray: false,
   dragSrcIdx: null,
 };
@@ -40,6 +41,8 @@ export const {
   ytId,
   thumbUrl,
   gdThumbUrl,
+  getVariantParentName,
+  parseJSONWithRepair,
   looksLikePlainText,
   looksLikeCSV,
   parsePlainText,
@@ -56,6 +59,7 @@ export const {
   isDuplicateLevel,
   findDuplicateLevel,
   removeDuplicateLevels,
+  fetchPresetText,
   computeDataHash,
   fetchPresetData,
   generateUpdateDiff,

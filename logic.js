@@ -1,11 +1,13 @@
 import {
   state, CONFIDENCE_LEVELS, compKey, makeLevelId,
-  normalizeLevelObject, parsePlainText, parseCSV,
-  looksLikePlainText, looksLikeCSV,
+  normalizeLevelObject, parsePlainText, parseCSV, getVariantParentName,
+  parseJSONWithRepair, looksLikePlainText, looksLikeCSV,
   STORAGE_KEY, saveSettings, detectColumnsFromLevels,
   removeDuplicateLevels, computeDataHash, fetchPresetData,
   generateUpdateDiff, normalizeLevelName,
 } from './state.js';
+
+const COMPARISON_TARGET_OFFSETS = [0, 1, -1, 2, -2];
 
 function triggerRender() {
   document.dispatchEvent(new CustomEvent('dl:render'));
@@ -29,16 +31,54 @@ export function getMid() {
   return Math.floor((state.insertionSession.lo + state.insertionSession.hi) / 2);
 }
 
+export function getComparisonTargetIndex() {
+  if (!state.insertionSession) return -1;
+  const { lo, hi, referenceOffset = 0 } = state.insertionSession;
+  const midpoint = getMid();
+  const offset = COMPARISON_TARGET_OFFSETS.includes(referenceOffset) ? referenceOffset : 0;
+  const targetIndex = midpoint + offset;
+  return targetIndex >= lo && targetIndex < hi ? targetIndex : midpoint;
+}
+
+export function setComparisonTargetOffset(offset) {
+  const session = state.insertionSession;
+  if (!session || !COMPARISON_TARGET_OFFSETS.includes(offset)) return false;
+
+  const targetIndex = getMid() + offset;
+  if (targetIndex < session.lo || targetIndex >= session.hi) return false;
+
+  session.referenceOffset = offset;
+  saveSession();
+  triggerRender();
+  return true;
+}
+
+export function cycleComparisonTargetOffset() {
+  const session = state.insertionSession;
+  if (!session) return false;
+
+  const midpoint = getMid();
+  const availableOffsets = COMPARISON_TARGET_OFFSETS.filter(offset => {
+    const targetIndex = midpoint + offset;
+    return targetIndex >= session.lo && targetIndex < session.hi;
+  });
+  if (availableOffsets.length < 2) return false;
+
+  const currentOffset = getComparisonTargetIndex() - midpoint;
+  const currentPosition = availableOffsets.indexOf(currentOffset);
+  const nextOffset = availableOffsets[(currentPosition + 1) % availableOffsets.length];
+  return setComparisonTargetOffset(nextOffset);
+}
+
 export function isRankedVariant(level) {
-  if (typeof level?.duplicateOf !== 'string' || level.duplicateOf.length === 0) {
-    return false;
-  }
+  const parentName = getVariantParentName(level);
+  if (!parentName) return false;
 
   return state.rawLevels.some(candidate =>
     candidate !== level &&
-    candidate.name === level.duplicateOf &&
+    candidate.name === parentName &&
     candidate.pending !== true &&
-    !(typeof candidate.duplicateOf === 'string' && candidate.duplicateOf.length > 0)
+    !getVariantParentName(candidate)
   );
 }
 
@@ -47,8 +87,7 @@ export function getOrdinaryRankedEntries() {
 }
 
 export function getMidLevel() {
-  const mid = getMid();
-  return getOrdinaryRankedEntries()[mid]?.level ?? null;
+  return getOrdinaryRankedEntries()[getComparisonTargetIndex()]?.level ?? null;
 }
 
 function getInsertionArrayIndex(ordinaryIndex) {
@@ -146,7 +185,9 @@ export function startInsertion(level) {
     hi: ordinaryEntries.length,
     stepHistory: [],
     minConfidence: CONFIDENCE_LEVELS.CERTAIN,
+    referenceOffset: 0,
   };
+  saveSession();
   triggerRender();
 }
 
@@ -159,45 +200,51 @@ export function vote(winner, confidence = CONFIDENCE_LEVELS.CERTAIN) {
   }
 
   const { lo, hi } = state.insertionSession;
-  const mid = Math.floor((lo + hi) / 2);
+  const targetIndex = getComparisonTargetIndex();
 
-  state.insertionSession.stepHistory.push({ lo, hi });
+  state.insertionSession.stepHistory.push({
+    lo,
+    hi,
+    referenceOffset: targetIndex - getMid(),
+  });
+  state.insertionSession.referenceOffset = 0;
   state.compCount++;
 
   if (confidence === CONFIDENCE_LEVELS.LEANING) {
     state.insertionSession.minConfidence = CONFIDENCE_LEVELS.LEANING;
   }
 
-  const midLevel = getOrdinaryRankedEntries()[mid]?.level;
+  const midLevel = getOrdinaryRankedEntries()[targetIndex]?.level;
   const newLevel = state.insertionSession.level;
 
   if (midLevel) {
     if (winner._id === newLevel._id) {
       recordComparison(newLevel._id, midLevel._id, confidence);
-      state.insertionSession.hi = mid;
+      state.insertionSession.hi = targetIndex;
     } else {
       recordComparison(midLevel._id, newLevel._id, confidence);
-      state.insertionSession.lo = mid + 1;
+      state.insertionSession.lo = targetIndex + 1;
     }
   } else {
     if (winner._id === newLevel._id) {
-      state.insertionSession.hi = mid;
+      state.insertionSession.hi = targetIndex;
     } else {
-      state.insertionSession.lo = mid + 1;
+      state.insertionSession.lo = targetIndex + 1;
     }
   }
 
   if (state.insertionSession.lo >= state.insertionSession.hi) {
     finalizeInsertion();
   } else {
+    saveSession();
     triggerRender();
   }
 }
 
 function finalizeAtMid(confidence) {
-  const { level, lo, hi, stepHistory } = state.insertionSession;
-  const mid = Math.floor((lo + hi) / 2);
-  const midLevel = getOrdinaryRankedEntries()[mid]?.level;
+  const { level, stepHistory } = state.insertionSession;
+  const targetIndex = getComparisonTargetIndex();
+  const midLevel = getOrdinaryRankedEntries()[targetIndex]?.level;
 
   if (midLevel) {
     recordComparison(level._id, midLevel._id, confidence);
@@ -208,7 +255,7 @@ function finalizeAtMid(confidence) {
   level.confidence = confidence;
   level.lowConfidence = confidence !== CONFIDENCE_LEVELS.CERTAIN;
   level.lastEdited = new Date().toISOString();
-  const insertedAt = getInsertionArrayIndex(mid);
+  const insertedAt = getInsertionArrayIndex(targetIndex);
   state.rankedList.splice(insertedAt, 0, level);
   state.pendingLevels = state.pendingLevels.filter(l => l._id !== level._id);
   state.placementHistory.push({ level, insertedAt, compsDone: stepHistory.length + 1 });
@@ -217,7 +264,7 @@ function finalizeAtMid(confidence) {
   checkContradictions();
   saveSession();
   triggerRender();
-  showToast(`"${level.name}" placed at #${mid + 1} (${confidence})`);
+  showToast(`"${level.name}" placed at #${targetIndex + 1} (${confidence})`);
 }
 
 function finalizeInsertion() {
@@ -244,7 +291,9 @@ export function undo() {
     const prev = state.insertionSession.stepHistory.pop();
     state.insertionSession.lo = prev.lo;
     state.insertionSession.hi = prev.hi;
+    state.insertionSession.referenceOffset = prev.referenceOffset ?? 0;
     state.compCount = Math.max(0, state.compCount - 1);
+    saveSession();
     triggerRender();
     return;
   }
@@ -268,6 +317,7 @@ export function undo() {
 export function cancelInsertion() {
   if (!state.insertionSession) return;
   state.insertionSession = null;
+  saveSession();
   triggerRender();
   showToast('Placement cancelled', 'gold');
 }
@@ -400,6 +450,7 @@ export function saveSession() {
         hi: state.insertionSession.hi,
         stepHistory: state.insertionSession.stepHistory,
         minConfidence: state.insertionSession.minConfidence,
+        referenceOffset: state.insertionSession.referenceOffset ?? 0,
       } : null,
       presetSourceUrl: state.presetSourceUrl,
       presetDataHash: state.presetDataHash,
@@ -432,8 +483,7 @@ export function loadSession() {
       !level.pending &&
       !savedPendingIds.has(level._id) &&
       !state.rankedList.some(ranked => ranked._id === level._id) &&
-      typeof level.duplicateOf === 'string' &&
-      level.duplicateOf.trim() &&
+      getVariantParentName(level) &&
       !isRankedVariant(level)
     );
     previouslyHiddenUnassignedVariants.forEach(level => {
@@ -486,8 +536,10 @@ export function loadSession() {
           stepHistory: (data.insertionSession.stepHistory ?? []).map(step => ({
             lo: toOrdinaryBoundary(step.lo),
             hi: toOrdinaryBoundary(step.hi),
+            referenceOffset: step.referenceOffset ?? 0,
           })),
           minConfidence: data.insertionSession.minConfidence ?? CONFIDENCE_LEVELS.CERTAIN,
+          referenceOffset: data.insertionSession.referenceOffset ?? 0,
         };
       }
     }
@@ -553,7 +605,7 @@ export function getCurrentImportPanel() {
   return 'main';
 }
 
-export function processLevels(levelsArray, importTarget = 'main', shouldAppend = false, forceMode = null, presetUrl = null) {
+export function processLevels(levelsArray, importTarget = 'main', shouldAppend = false, forceMode = null, presetUrl = null, jsonWasRepaired = false) {
   let valid = levelsArray
     .map(level => normalizeLevelObject(level))
     .filter(l => typeof l?.name === 'string' && l.name.trim());
@@ -652,14 +704,18 @@ export function processLevels(levelsArray, importTarget = 'main', shouldAppend =
   switchToTab('comparison');
   triggerRender();
   const rankedCount = state.rankedList.length;
+  const repairNotice = jsonWasRepaired ? ' — JSON repaired automatically; please review the imported levels.' : '';
+  const toastType = jsonWasRepaired ? 'gold' : 'success';
 
   if (shouldAppend) {
     showToast(
-      `Appended ${valid.length} level(s) — Total: ${state.rawLevels.length} (${rankedCount} ranked, ${state.pendingLevels.length} pending)`
+      `Appended ${valid.length} level(s) — Total: ${state.rawLevels.length} (${rankedCount} ranked, ${state.pendingLevels.length} pending)${repairNotice}`,
+      toastType
     );
   } else {
     showToast(
-      `Loaded ${state.rawLevels.length} levels (${rankedCount} ranked, ${state.pendingLevels.length} pending)`
+      `Loaded ${state.rawLevels.length} levels (${rankedCount} ranked, ${state.pendingLevels.length} pending)${repairNotice}`,
+      toastType
     );
   }
 
@@ -672,8 +728,18 @@ export function processLevels(levelsArray, importTarget = 'main', shouldAppend =
 export function loadJSON(data, forceMode = null, presetUrl = null) {
   const panelId = getCurrentImportPanel();
   const importTarget = panelId === 'pending' ? 'pending' : 'main';
+  if (typeof data === 'string' && !data.trim()) {
+    showImportError('No content to import. The selected file or pasted text is empty.', panelId);
+    return;
+  }
 
-  if (typeof data === 'string' && looksLikePlainText(data)) {
+  const shouldTryJSON = typeof data === 'string' && (
+    !looksLikePlainText(data) ||
+    /^\s*(?:\/\/|\/\*)/.test(data) ||
+    /```(?:json)?(?:\s|[\[{])/i.test(data)
+  );
+
+  if (typeof data === 'string' && !shouldTryJSON && looksLikePlainText(data)) {
     if (looksLikeCSV(data)) {
       processLevels(parseCSV(data), importTarget, false, forceMode, presetUrl);
     } else {
@@ -683,8 +749,15 @@ export function loadJSON(data, forceMode = null, presetUrl = null) {
   }
 
   let parsed;
+  let jsonWasRepaired = false;
   try {
-    parsed = typeof data === 'string' ? JSON.parse(data) : data;
+    if (typeof data === 'string') {
+      const result = parseJSONWithRepair(data);
+      parsed = result.value;
+      jsonWasRepaired = result.repaired;
+    } else {
+      parsed = data;
+    }
   } catch (error) {
     showImportError(`Invalid JSON — could not parse the file. Error: ${error.message}`, panelId);
     return;
@@ -720,7 +793,7 @@ export function loadJSON(data, forceMode = null, presetUrl = null) {
     return;
   }
 
-  processLevels(levelsArray, importTarget, false, forceMode, presetUrl);
+  processLevels(levelsArray, importTarget, false, forceMode, presetUrl, jsonWasRepaired);
 }
 
 export function reset() {
@@ -782,7 +855,7 @@ export function getRankingsExport() {
   const variants = state.rawLevels.filter(level => !level.pending && isRankedVariant(level));
   const variantsByTarget = new Map();
   variants.forEach(level => {
-    const target = level.duplicateOf;
+    const target = getVariantParentName(level);
     if (!variantsByTarget.has(target)) variantsByTarget.set(target, []);
     variantsByTarget.get(target).push(level);
   });

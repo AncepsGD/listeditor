@@ -8,10 +8,7 @@ function initConsistencyEvaluator() {
     'baseline', 'currentScore', 'levelPrecision', 'levelHours', 'levelMinutes', 'levelSeconds', 'nerveEnabled'
   ];
   const controlIds = [
-    'baseline', 'margin', 'fillerMax', 'currentScore', 'weight', 'decay', 'preWeight', 'postWeight',
-    'coverageEnabled', 'exp', 'fillerThreshold', 'fillerLimitPercent', 'fillerDecay',
-    'levelHours', 'levelMinutes', 'levelSeconds', 'nerveRate', 'postPeakQualificationNerve',
-    'levelPrecision', 'referencePrecision', 'nerveEnabled', 'noclipPenaltyRate'
+    'baseline', 'currentScore', 'levelPrecision', 'levelHours', 'levelMinutes', 'levelSeconds', 'nerveEnabled'
   ];
   const state = {
     runs: [
@@ -512,7 +509,7 @@ function initConsistencyEvaluator() {
     const postWeight = parseFloat(getInput('postWeight').value) || 0;
     const k = Math.max(0.5, Math.min(5, parseFloat(getInput('exp').value) || 1));
     const fillerThreshold = Math.max(0, Math.min(100, parseFloat(getInput('fillerThreshold')?.value) || 0));
-    const fillerLimitPercent = Math.max(0, Math.min(100, parseFloat(getInput('fillerLimitPercent')?.value) || 0));
+    const fillerToleranceScale = Math.max(0, Math.min(10, parseFloat(getInput('fillerToleranceScale')?.value) || 0));
     const fillerDecay = Math.min(1, Math.max(0, parseFloat(getInput('fillerDecay')?.value ?? 1)));
 
     let combinedLevelFactor = 1;
@@ -741,7 +738,7 @@ function initConsistencyEvaluator() {
         contributions.filter(run => !run.isPeak).reduce((sum, run) => sum + run.contribution, 0);
       const hasAutoFailFiller = contributions.some(run => run.isAutoFailFiller);
       const fillerCount = scoredRuns.filter(run => run.isLowValueFiller).length;
-      const allowedFillerCount = Math.max(0, Math.ceil(scoredRuns.length * (fillerLimitPercent / 100)));
+      const allowedFillerCount = Math.floor(fillerToleranceScale * Math.sqrt(scoredRuns.length));
       const excessFiller = Math.max(0, fillerCount - allowedFillerCount);
       const fillerMultiplier = Math.pow(fillerDecay, excessFiller);
       const postPeakNerveExposureSeconds = scoredRuns
@@ -781,7 +778,6 @@ function initConsistencyEvaluator() {
     }
 
     const legacyEvaluation = evaluateRunSet(withOrder, true);
-    const overallPeakOrigIndex = withOrder.find(run => run.end === submittedPeak)?.origIndex ?? -1;
     let evaluation = legacyEvaluation;
     let selectedIndexes = new Set(withOrder.map(run => run.origIndex));
     let subsetSearchApplied = false;
@@ -796,7 +792,6 @@ function initConsistencyEvaluator() {
         let bestWindowEvaluation = null;
         let bestWindowIndexes = null;
         for (let start = 0; start <= withOrder.length - windowSize; start += 1) {
-          if (overallPeakOrigIndex < start || overallPeakOrigIndex >= start + windowSize) continue;
           if (evaluationsChecked >= maxSubsetEvaluations) break;
           const candidateRuns = withOrder.slice(start, start + windowSize);
           evaluationsChecked += 1;
@@ -1134,7 +1129,7 @@ function initConsistencyEvaluator() {
 
   [
     'baseline', 'margin', 'fillerMax', 'currentScore', 'weight', 'decay', 'preWeight', 'postWeight',
-    'coverageEnabled', 'exp', 'fillerThreshold', 'fillerLimitPercent', 'fillerDecay',
+    'coverageEnabled', 'exp', 'fillerThreshold', 'fillerToleranceScale', 'fillerDecay',
     'levelHours', 'levelMinutes', 'levelSeconds', 'nerveRate', 'postPeakQualificationNerve', 'noclipPenaltyRate',
     'levelPrecision', 'referencePrecision'
   ].forEach(id => {

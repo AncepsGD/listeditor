@@ -86,8 +86,8 @@ export function renderRankingsSummary() {
 
   el.innerHTML = [
     `<span class="summary-pill">${ranked} ranked</span>`,
-    pending > 0 ? `<span class="summary-pill summary-pill-pending">⏳ ${pending} pending</span>` : '',
-    contras > 0 ? `<span class="summary-pill summary-pill-danger">⚠ ${contras} contradiction${contras !== 1 ? 's' : ''}</span>` : '',
+    pending > 0 ? `<span class="summary-pill summary-pill-pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> ${pending} pending</span>` : '',
+    contras > 0 ? `<span class="summary-pill summary-pill-danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${contras} contradiction${contras !== 1 ? 's' : ''}</span>` : '',
   ].filter(Boolean).join('');
 }
 

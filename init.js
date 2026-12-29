@@ -6,7 +6,7 @@ import {
   showImportError, hideImportError, getMid,
   checkContradictions, clearSession, saveSession,
   mergeUpdates, dismissUpdate,
-} from './logic.js';
+} from './logic.js?v=20261227-variant-support';
 import { renderAll } from './render.main.js';
 import {
   openEditModal, openAddModal, closeModal, submitModal, addModalField,
@@ -16,7 +16,7 @@ import {
 } from './render.modals.js';
 import {
   state, config, applyUserConfig,
-  loadSettings, saveSettings, hideColumn, escHtml,
+  loadSettings, saveSettings, hideColumn, escHtml, fetchPresetText,
   CONFIG_TEMPLATES, listAvailableTemplates, applyConfigTemplate,
   listConfigTemplates, saveConfigTemplate, getSelectedTemplate,
 } from './state.js';
@@ -329,11 +329,7 @@ function initializeUI() {
     }
     hideImportError('main');
     try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch: ${response.status} ${response.statusText}`);
-      }
-      const text = await response.text();
+      const text = await fetchPresetText(url);
       loadJSON(text, null, url);
     } catch (error) {
       showImportError(`Could not load URL: ${error.message}`, 'main');

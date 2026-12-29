@@ -107,11 +107,26 @@ export function computeDataHash(levels) {
   return String(hash);
 }
 
+export async function fetchPresetText(url) {
+  const requestUrl = new URL(url);
+  if (
+    requestUrl.hostname === 'raw.githubusercontent.com' ||
+    requestUrl.hostname === 'fastly.jsdelivr.net' ||
+    requestUrl.hostname === 'cdn.jsdelivr.net'
+  ) {
+    requestUrl.searchParams.set('_cacheBust', String(Date.now()));
+  }
+
+  const response = await fetch(requestUrl.toString(), { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch: ${response.status} ${response.statusText}`);
+  }
+  return response.text();
+}
+
 export async function fetchPresetData(url) {
   try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const data = await response.json();
+    const data = JSON.parse(await fetchPresetText(url));
 
     let levelsArray;
     if (data && data.levels && Array.isArray(data.levels)) {

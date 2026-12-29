@@ -1,9 +1,9 @@
 import { setThumbElement, thumbInlineHtml, formatTags, formatVictors, formatTimestamp, isImageUrl, getImageUrlForDisplay, formatCellValue, getLevelThumbnailUrls } from './render.utils.js';
 import { state, escHtml, getCustomValue, setCustomValue, getCustomField, getOrderedColumns, getFieldDefinition, hasColumn, addDetectedColumn, CONFIDENCE_LEVELS, ytId } from './state.js';
-import { getMid, getMidLevel, getOrdinaryRankedEntries, vote, startInsertion, moveLevel, moveLevelUp, moveLevelDown, moveToPosition, deleteLevel, reevaluateRanked, showToast, resolveContradiction, saveSession } from './logic.js';
+import { getMid, getComparisonTargetIndex, getMidLevel, getOrdinaryRankedEntries, cycleComparisonTargetOffset, vote, startInsertion, moveLevel, moveLevelUp, moveLevelDown, moveToPosition, deleteLevel, reevaluateRanked, showToast, resolveContradiction, saveSession } from './logic.js?v=20261227-comparison-cycle';
 
 import { openEditModal } from './render.modals.js';
-import { renderRankings } from './render.table.js';
+import { renderRankings } from './render.table.js?v=20261227-ranking-filters';
 
 export function renderComparison() {
   const arena = document.getElementById('arena');
@@ -12,6 +12,7 @@ export function renderComparison() {
   const progressEl = document.getElementById('insertion-progress');
   const confidenceBar = document.getElementById('confidence-bar');
   const confidenceHint = document.getElementById('confidence-hint');
+  const targetPicker = document.getElementById('comparison-target-picker');
 
   const canUndo =
     (state.insertionSession && state.insertionSession.stepHistory.length > 0) ||
@@ -22,6 +23,7 @@ export function renderComparison() {
 
   if (!state.insertionSession) {
     arena.style.display = 'none';
+    if (targetPicker) targetPicker.style.display = 'none';
     if (confidenceBar) confidenceBar.style.display = 'none';
     if (progressEl) progressEl.textContent = '';
     if (emptyState) {
@@ -32,6 +34,38 @@ export function renderComparison() {
   }
 
   arena.style.display = 'grid';
+  if (targetPicker) {
+    const midpoint = getMid();
+    const targetIndex = getComparisonTargetIndex();
+    const activeOffset = targetIndex - midpoint;
+    const { lo, hi } = state.insertionSession;
+    const options = [
+      { offset: 0, label: 'Midpoint', description: 'Use the automatic midpoint' },
+      { offset: 1, label: '1 level below' },
+      { offset: -1, label: '1 level above' },
+      { offset: 2, label: '2 levels below' },
+      { offset: -2, label: '2 levels above' },
+    ];
+    const activeOption = options.find(option => option.offset === activeOffset) ?? options[0];
+    const availableCount = options.filter(({ offset }) => {
+      const optionIndex = midpoint + offset;
+      return optionIndex >= lo && optionIndex < hi;
+    }).length;
+
+    targetPicker.style.display = 'flex';
+    targetPicker.innerHTML = `
+      <button type="button" class="comparison-target-cycle" id="comparison-target-cycle"
+        aria-label="Compare against ${activeOption.label}. Click to cycle to the next available target."
+        title="Click to cycle through available comparison targets"${availableCount < 2 ? ' disabled' : ''}>
+        <span>Compare against:</span>
+        <strong>${activeOption.label}</strong>
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+      </button>
+      <span class="comparison-target-hint">Click to cycle through nearby levels</span>
+    `;
+    targetPicker.querySelector('#comparison-target-cycle')
+      .addEventListener('click', cycleComparisonTargetOffset);
+  }
   if (confidenceBar) confidenceBar.style.display = 'flex';
   if (emptyState) emptyState.style.display = 'none';
 
@@ -101,14 +135,14 @@ export function renderPendingSelector() {
   container.style.display = 'block';
 
   if (state.pendingLevels.length === 0) {
-    container.innerHTML = '<p class="no-pending">No pending levels. Use ＋ Add Level to create one.</p>';
+    container.innerHTML = '<p class="no-pending">No pending levels. Use <i class="fa-solid fa-plus" aria-hidden="true"></i> Add Level to create one.</p>';
     return;
   }
 
   container.innerHTML = `
     <div class="pending-header">
       <h3 class="pending-title">Select a pending level to place:</h3>
-      <button id="random-pending-btn" class="btn btn-primary" title="Select a random pending level">🎲 Random</button>
+      <button id="random-pending-btn" class="btn btn-primary" title="Select a random pending level"><i class="fa-solid fa-dice" aria-hidden="true"></i> Random</button>
     </div>
     <div class="pending-grid">
       ${state.pendingLevels.map(level => {
@@ -122,9 +156,9 @@ export function renderPendingSelector() {
           </div>
           <div class="pending-card-actions">
             <button class="pending-card-btn pending-card-btn-edit"
-              data-action="edit-pending" data-id="${level._id}" title="Edit level">✏</button>
+              data-action="edit-pending" data-id="${level._id}" title="Edit level"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
             <button class="pending-card-btn pending-card-btn-delete"
-              data-action="delete-pending" data-id="${level._id}" title="Delete level">✕</button>
+              data-action="delete-pending" data-id="${level._id}" title="Delete level"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           </div>
         </div>`;
   }).join('')}
@@ -187,7 +221,7 @@ export function renderContradictions() {
 
   panel.innerHTML = `
     <div class="contradiction-header">
-      <span class="contradiction-icon">⚠</span>
+      <span class="contradiction-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
       <strong>${state.contradictions.length} contradiction${state.contradictions.length !== 1 ? 's' : ''} detected</strong>
       <span class="contradiction-sub">Manual moves conflict with past comparison results</span>
     </div>

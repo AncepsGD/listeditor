@@ -110,24 +110,14 @@ export function buildRankRow(entry, mid, lo, hi, filter) {
   const hiddenStyle = !matchesFilter ? 'style="display:none"' : '';
 
   const badges = [
-    hasContra ? `<span class="badge badge-contradiction" title="Contradiction — placement conflicts with a past comparison">⚠</span>` : '',
+    hasContra ? `<span class="badge badge-contradiction" title="Contradiction — placement conflicts with a past comparison"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>` : '',
   ].join('');
   const columnCells = orderedColumns.map(colName => buildFieldCell(colName, level, idx, badges)).join('');
 
-  const actionCells = canMove ? `
-    <button class="move-btn" data-action="up" data-idx="${idx}" title="Move up"${idx === 0 ? ' disabled' : ''}>↑</button>
-    <button class="move-btn" data-action="down" data-idx="${idx}" title="Move down"${idx === state.rankedList.length - 1 ? ' disabled' : ''}>↓</button>
-    <button class="action-btn action-btn-edit" data-action="edit" data-idx="${idx}" title="Edit level">✏</button>
-    <button class="action-btn action-btn-reeval" data-action="reeval" data-idx="${idx}" title="Move back to pending">↺</button>
-    <button class="action-btn action-btn-delete" data-action="delete" data-idx="${idx}" title="Delete level">✕</button>
-  ` : '';
-
-  const isChecked = state.selectedLevels.has(level._id);
+  const actionCells = '';
 
   return `<tr class="${rowClass}" data-idx="${idx}" data-id="${level._id}" ${hiddenStyle}>
-    <td class="cb-cell"><input type="checkbox" class="row-select" data-id="${level._id}" ${isChecked ? 'checked' : ''}></td>
     <td class="drag-handle" draggable="${canMove}" data-idx="${idx}" title="Drag to reorder">${canMove ? '⠿' : ''}</td>
     ${columnCells}
-    <td class="rank-actions">${actionCells}</td>
   </tr>`;
 }
