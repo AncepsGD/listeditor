@@ -553,7 +553,9 @@ function initConsistencyEvaluator() {
     const submittedPeak = withOrder.reduce((peak, run) => Math.max(peak, run.end), 0);
 
     function evaluateRunSet(runSet, trimEdgeRuns) {
-      const sorted = runSet.slice().sort((a, b) => b.end - a.end);
+      const sorted = runSet.slice().sort((a, b) =>
+        b.end - a.end || b.coverage - a.coverage || a.origIndex - b.origIndex
+      );
       const M = sorted.length ? sorted[0].end : 0;
       const peakOrigIndex = sorted.length ? sorted[0].origIndex : -1;
       const fillerFloor = M * (fillerThreshold / 100);
@@ -612,7 +614,7 @@ function initConsistencyEvaluator() {
           Math.max(0, second.end - second.start)
         ) * pairNoclipFactor;
         uniqueCoverage *= pairNoclipFactor;
-        const complementaryCoverageThreshold = submittedPeak * 0.95;
+        const complementaryCoverageThreshold = submittedPeak * 0.98;
         if (uniqueCoverage < complementaryCoverageThreshold ||
           uniqueCoverage <= individualCoverage) continue;
 
@@ -715,7 +717,9 @@ function initConsistencyEvaluator() {
         const runRatio = M > 0 ? run.end / M : 0;
         const contribution = runRatio <= 0.59 ? 0 :
           runRatio < 0.69 ? baseContribution * 0.3 : baseContribution;
-        const qualifyingRatio = M > 0 ? run.nerveAdjustedEnd / M : 0;
+        const qualifyingRatio = M > 0 ?
+          Math.max(0, run.nerveAdjustedEnd - run.start) / M :
+          0;
         return {
           ...run,
           w: contribution,
@@ -738,7 +742,7 @@ function initConsistencyEvaluator() {
         contributions.filter(run => !run.isPeak).reduce((sum, run) => sum + run.contribution, 0);
       const hasAutoFailFiller = contributions.some(run => run.isAutoFailFiller);
       const fillerCount = scoredRuns.filter(run => run.isLowValueFiller).length;
-      const allowedFillerCount = Math.floor(fillerToleranceScale * Math.sqrt(scoredRuns.length));
+      const allowedFillerCount = Math.round(fillerToleranceScale * Math.sqrt(scoredRuns.length));
       const excessFiller = Math.max(0, fillerCount - allowedFillerCount);
       const fillerMultiplier = Math.pow(fillerDecay, excessFiller);
       const postPeakNerveExposureSeconds = scoredRuns
