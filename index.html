@@ -406,6 +406,11 @@
               <div class="consistency-gate-detail" id="consistencyDetail">—</div>
             </div>
             <div class="consistency-gate">
+              <div class="consistency-gate-name">Auto-Fail Filler</div>
+              <div class="consistency-gate-status" id="autoFailStatus">—</div>
+              <div class="consistency-gate-detail" id="autoFailDetail">—</div>
+            </div>
+            <div class="consistency-gate">
               <div class="consistency-gate-name">Filler Penalty</div>
               <div class="consistency-gate-status" id="fillerStatus">—</div>
               <div class="consistency-gate-detail" id="fillerDetail">—</div>
@@ -446,7 +451,7 @@
           <div><code>9.</code> Noclip Factor = e^(−Noclip Severity Rate × severity); the rate is clamped from 0 to 0.5. This factor reduces that run's score contribution and effective progress. With noclip disabled, the factor is 1.</div>
           <div><code>10.</code> Peak contribution = M × peak coverage (or M without coverage discount) × peak nerve factor × peak Noclip Factor. If the peak is part of a qualifying complementary coverage pair, use that pair's unique coverage, discounted by the weaker Noclip Factor.</div>
           <div><code>11.</code> Each other scored run starts with Weight × (End/M)^K × Decay^max(0, rank−2) × order factor × coverage × nerve factor × Noclip Factor. Rank is by descending End % among non-trimmed runs.</div>
-          <div><code>12.</code> Other-run contribution is 0 when End/M ≤ 59%, 30% of the starting contribution when 59% &lt; End/M &lt; 69%, and the full starting contribution at 69% or above. A run whose nerve- and noclip-adjusted progress beyond its Start % is above 10% and at most 59% of M triggers auto-fail unless it belongs to a qualifying complementary coverage pair.</div>
+          <div><code>12.</code> Other-run contribution is 0 when End/M ≤ 59%, 30% of the starting contribution when 59% &lt; End/M &lt; 69%, and the full starting contribution at 69% or above. A non-qualifying low-value filler whose nerve- and noclip-adjusted progress beyond its Start % is above 10% and at most 59% of M triggers auto-fail unless it belongs to a qualifying complementary coverage pair.</div>
           <div><code>13.</code> Order factor is Pre-Peak Multiplier for attempts before the peak, or Post-Peak Multiplier for attempts after it.</div>
           <div><code>14.</code> Allowed fillers = round(Filler Tolerance × √scored-run count). Excess filler = max(0, low-value scored-run count − allowed fillers). Filler multiplier = Filler Penalty Decay^excess filler.</div>
           <div><code>15.</code> When time-based nerves are enabled, total post-peak nerve multiplier = e^(−Nerve Rate × sum of reached seconds for scored post-peak runs). Score = (peak contribution + other contributions) × filler multiplier × total post-peak nerve multiplier.</div>
@@ -807,7 +812,8 @@
   <script type="module" src="render.table.js?v=20261227-ranking-filters"></script>
   <script type="module" src="render.main.js?v=20261227-ranking-filters"></script>
   <script type="module" src="init.js?v=20261227-variant-support"></script>
-  <script src="consistency.js?v=20261007-38"></script>
+  <script src="consistency.default-profiles.js?v=20261229-1"></script>
+  <script src="consistency.js?v=20261229-auto-fail-qualifying-fix"></script>
 </body>
 
 </html>

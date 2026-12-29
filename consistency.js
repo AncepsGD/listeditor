@@ -4,6 +4,7 @@ function initConsistencyEvaluator() {
 
   const storageKey = 'geometryDashConsistencyCalculator';
   const profilesStorageKey = 'geometryDashConsistencyProfiles';
+  let savedProfileNames = new Set();
   const profileControlIds = [
     'baseline', 'currentScore', 'levelPrecision', 'levelHours', 'levelMinutes', 'levelSeconds', 'nerveEnabled'
   ];
@@ -104,8 +105,42 @@ function initConsistencyEvaluator() {
     }
   }
 
-  function readProfiles() {
-    const profiles = JSON.parse(localStorage.getItem(profilesStorageKey) || '[]');
+  function getDefaultProfiles() {
+    const profiles = window.CONSISTENCY_DEFAULT_PROFILES;
+    if (!Array.isArray(profiles)) throw new Error('Default consistency profiles are unavailable.');
+    return profiles;
+  }
+
+  function readSavedProfiles() {
+    const storedProfiles = localStorage.getItem(profilesStorageKey);
+    if (storedProfiles === null) return [];
+
+    let serializedProfiles = storedProfiles.trim();
+    const storageEntryPrefix = `${profilesStorageKey}:`;
+    const hasStorageEntryPrefix = serializedProfiles.startsWith(storageEntryPrefix);
+    if (hasStorageEntryPrefix) {
+      serializedProfiles = serializedProfiles.slice(storageEntryPrefix.length).trim();
+    }
+
+    let profiles;
+    try {
+      profiles = JSON.parse(serializedProfiles);
+    } catch (error) {
+      if (!hasStorageEntryPrefix ||
+        !serializedProfiles.startsWith('"') ||
+        !serializedProfiles.endsWith('"')) {
+        throw error;
+      }
+      profiles = JSON.parse(serializedProfiles.slice(1, -1));
+    }
+    if (typeof profiles === 'string') {
+      profiles = JSON.parse(profiles);
+    }
+    if (!Array.isArray(profiles) && profiles && typeof profiles === 'object' &&
+      typeof profiles[profilesStorageKey] === 'string') {
+      profiles = JSON.parse(profiles[profilesStorageKey]);
+      if (typeof profiles === 'string') profiles = JSON.parse(profiles);
+    }
     if (!Array.isArray(profiles)) throw new Error('Saved profiles data is not a list.');
     return profiles.filter(profile =>
       profile && typeof profile.name === 'string' &&
@@ -122,12 +157,25 @@ function initConsistencyEvaluator() {
     const select = getInput('consistencyProfileSelect');
     if (!select) return;
 
-    const profiles = readProfiles();
+    let savedProfiles = [];
+    try {
+      savedProfiles = readSavedProfiles();
+      savedProfileNames = new Set(savedProfiles.map(profile => profile.name));
+    } catch (error) {
+      console.error('Unable to read saved consistency profiles.', error);
+      savedProfileNames = new Set();
+      setProfileStatus('Browser storage unavailable; showing built-in defaults only.');
+    }
+    const savedNames = new Set(savedProfiles.map(profile => profile.name));
+    const profiles = [
+      ...getDefaultProfiles().filter(profile => !savedNames.has(profile.name)),
+      ...savedProfiles
+    ];
     select.replaceChildren();
     if (profiles.length === 0) {
       const option = document.createElement('option');
       option.value = '';
-      option.textContent = 'No saved profiles';
+      option.textContent = 'No profiles available';
       select.appendChild(option);
     } else {
       profiles.sort((a, b) => a.name.localeCompare(b.name)).forEach(profile => {
@@ -143,7 +191,8 @@ function initConsistencyEvaluator() {
 
     const hasSelection = select.value !== '';
     getInput('loadConsistencyProfile').disabled = !hasSelection;
-    getInput('deleteConsistencyProfile').disabled = !hasSelection;
+    getInput('deleteConsistencyProfile').disabled =
+      !hasSelection || !savedProfileNames.has(select.value);
   }
 
   function captureConsistencyProfile() {
@@ -724,7 +773,9 @@ function initConsistencyEvaluator() {
           ...run,
           w: contribution,
           contribution,
-          isAutoFailFiller: !run.coveragePairId &&
+          autoFailProgress: qualifyingRatio * 100,
+          isAutoFailFiller: run.isLowValueFiller &&
+            !run.coveragePairId &&
             !run.hardRunClusterId &&
             qualifyingRatio > 0.10 && qualifyingRatio <= 0.59
         };
@@ -900,6 +951,7 @@ function initConsistencyEvaluator() {
         isAutoFailFiller: false
       };
     });
+    const autoFailFillerRuns = contributions.filter(run => run.isAutoFailFiller);
 
     const resultBox = getInput('resultBox');
     const verdictText = getInput('verdictText');
@@ -913,6 +965,11 @@ function initConsistencyEvaluator() {
     if (verdictSub) {
       const fillerNote = excessFiller > 0 ?
         ` ${fillerCount} filler runs (${excessFiller.toFixed(1)} over the ${allowedFillerCount.toFixed(1)} allowed) cut the score by ${((1 - fillerMultiplier) * 100).toFixed(1)}%.` :
+        '';
+      const autoFailNote = autoFailFillerRuns.length > 0 ?
+        ` Auto-fail: ${autoFailFillerRuns.map(run =>
+          `attempt #${run.origIndex + 1} (${run.autoFailProgress.toFixed(1)}% of peak after Start)`
+        ).join(', ')} ${autoFailFillerRuns.length === 1 ? 'falls' : 'fall'} in the >10% to 59% band.` :
         '';
       const trimmedRunNote = trimmedRunCount > 0 ?
         subsetSearchApplied ?
@@ -937,7 +994,8 @@ function initConsistencyEvaluator() {
       const qualificationSummary = n < 2 ?
         `Only ${n} ${hasGroupedQualificationUnits ? 'qualification unit' : 'run'} qualifies — treated as a single personal best, not a consistency claim.` :
         `${n} ${hasGroupedQualificationUnits ? 'qualification units' : 'runs qualify'}. Score ${score.toFixed(1)}%.`;
-      verdictSub.textContent = qualificationSummary + trimmedRunNote + searchNote + fillerNote + coveragePairNote + hardRunClusterNote + postPeakNerveNote;
+      verdictSub.textContent = qualificationSummary + trimmedRunNote + searchNote + fillerNote +
+        autoFailNote + coveragePairNote + hardRunClusterNote + postPeakNerveNote;
     }
 
     const gateAStatus = getInput('gateAStatus');
@@ -973,6 +1031,20 @@ function initConsistencyEvaluator() {
     if (consistencyDetail) {
       consistencyDetail.textContent =
         `${n} qualifying ${coveragePairCount || hardRunClusterCount ? `unit${n === 1 ? '' : 's'}` : n === 1 ? 'run' : 'runs'}; ${trimmedRunCount} ${subsetSearchApplied ? `attempt${trimmedRunCount === 1 ? '' : 's'} trimmed from passing set` : `edge run${trimmedRunCount === 1 ? '' : 's'} trimmed`}`;
+    }
+
+    const autoFailStatus = getInput('autoFailStatus');
+    if (autoFailStatus) {
+      autoFailStatus.textContent = hasAutoFailFiller ? 'FAIL' : 'PASS';
+      autoFailStatus.className = 'consistency-gate-status ' + (hasAutoFailFiller ? 'fail' : 'pass');
+    }
+    const autoFailDetail = getInput('autoFailDetail');
+    if (autoFailDetail) {
+      autoFailDetail.textContent = autoFailFillerRuns.length > 0 ?
+        autoFailFillerRuns.map(run =>
+          `#${run.origIndex + 1}: ${run.autoFailProgress.toFixed(1)}% of peak after Start`
+        ).join('; ') + ' (auto-fail range: >10%–59%)' :
+        'No scored runs trigger the auto-fail rule.';
     }
 
     const fillerStatus = getInput('fillerStatus');
@@ -1071,7 +1143,8 @@ function initConsistencyEvaluator() {
     getInput('consistencyProfileName').value = e.target.value;
     const hasSelection = e.target.value !== '';
     getInput('loadConsistencyProfile').disabled = !hasSelection;
-    getInput('deleteConsistencyProfile').disabled = !hasSelection;
+    getInput('deleteConsistencyProfile').disabled =
+      !hasSelection || !savedProfileNames.has(e.target.value);
   });
 
   getInput('saveConsistencyProfile')?.addEventListener('click', () => {
@@ -1083,7 +1156,7 @@ function initConsistencyEvaluator() {
     }
 
     try {
-      const profiles = readProfiles();
+      const profiles = readSavedProfiles();
       const existingIndex = profiles.findIndex(profile => profile.name === name);
       const profile = { name, snapshot: captureConsistencyProfile() };
       if (existingIndex === -1) profiles.push(profile);
@@ -1101,7 +1174,15 @@ function initConsistencyEvaluator() {
     const name = getInput('consistencyProfileSelect').value;
     if (!name) return;
     try {
-      const profile = readProfiles().find(savedProfile => savedProfile.name === name);
+      const defaultProfile = getDefaultProfiles().find(defaultProfile => defaultProfile.name === name);
+      let profile = defaultProfile;
+      try {
+        profile = readSavedProfiles().find(savedProfile => savedProfile.name === name) || defaultProfile;
+      } catch (error) {
+        if (!defaultProfile) throw error;
+        console.error('Unable to read saved profiles; loading the built-in profile.', error);
+        setProfileStatus('Browser storage unavailable; loaded the built-in profile.');
+      }
       if (!profile) {
         setProfileStatus('That profile could not be found.');
         refreshProfileOptions();
@@ -1118,9 +1199,10 @@ function initConsistencyEvaluator() {
 
   getInput('deleteConsistencyProfile')?.addEventListener('click', () => {
     const name = getInput('consistencyProfileSelect').value;
-    if (!name || !window.confirm(`Delete the saved consistency profile "${name}"?`)) return;
+    if (!name || !savedProfileNames.has(name) ||
+      !window.confirm(`Delete the saved consistency profile "${name}"?`)) return;
     try {
-      const profiles = readProfiles().filter(profile => profile.name !== name);
+      const profiles = readSavedProfiles().filter(profile => profile.name !== name);
       localStorage.setItem(profilesStorageKey, JSON.stringify(profiles));
       getInput('consistencyProfileName').value = '';
       refreshProfileOptions();
@@ -1151,8 +1233,8 @@ function initConsistencyEvaluator() {
   try {
     refreshProfileOptions();
   } catch (error) {
-    console.error('Unable to read saved consistency profiles.', error);
-    setProfileStatus('Saved profiles could not be read from browser storage.');
+    console.error('Unable to load default consistency profiles.', error);
+    setProfileStatus('Built-in profiles could not be loaded.');
   }
   renderRuns();
   renderListSegments();
