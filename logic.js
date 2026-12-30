@@ -351,6 +351,30 @@ export function moveToPosition(fromIdx, toIdx) {
   moveLevel(fromIdx, toIdx);
 }
 
+export function setRankedListOrder(orderedLevels) {
+  const currentLevels = new Set(state.rankedList);
+  if (
+    !Array.isArray(orderedLevels) ||
+    orderedLevels.length !== state.rankedList.length ||
+    currentLevels.size !== state.rankedList.length ||
+    new Set(orderedLevels).size !== currentLevels.size ||
+    orderedLevels.some(level => !currentLevels.has(level))
+  ) return false;
+
+  if (orderedLevels.every((level, index) => state.rankedList[index] === level)) return false;
+
+  state.rankedList.splice(0, state.rankedList.length, ...orderedLevels);
+  let rank = 0;
+  state.rankedList.forEach(item => {
+    if (isRankedVariant(item)) return;
+    rank++;
+    if (Object.prototype.hasOwnProperty.call(item, 'rank')) item.rank = rank;
+  });
+  saveSession();
+  triggerRender();
+  return true;
+}
+
 export function deleteLevel(levelId) {
   const pendingIdx = state.pendingLevels.findIndex(l => l._id === levelId);
   if (pendingIdx !== -1) {

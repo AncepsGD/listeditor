@@ -401,6 +401,137 @@ kbd {
     display: block;
 }
 
+.merger-page {
+    display: grid;
+    gap: var(--sp-lg);
+}
+
+.merger-header h2 {
+    margin-bottom: var(--sp-xs);
+}
+
+.merger-header p {
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.merger-input-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-md);
+}
+
+.merger-input,
+.merger-output {
+    display: grid;
+    gap: var(--sp-sm);
+    min-width: 0;
+}
+
+.merger-input {
+    padding: var(--sp-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg2);
+}
+
+.merger-list-heading {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--sp-sm);
+}
+
+.merger-list-priority {
+    margin-left: auto;
+    color: var(--gold);
+    font-size: 0.8rem;
+}
+
+.merger-drag-handle {
+    padding: 5px 9px;
+    cursor: grab;
+    touch-action: none;
+}
+
+.merger-drag-handle:active {
+    cursor: grabbing;
+}
+
+.merger-input.is-dragging {
+    opacity: 0.5;
+}
+
+.merger-input.drag-target {
+    border-color: var(--accent);
+}
+
+.merger-list-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-sm) var(--sp-lg);
+}
+
+.merger-list-option {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-xs);
+    color: var(--muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.merger-list-option input {
+    accent-color: var(--accent);
+}
+
+.merger-remove-list {
+    padding: 5px 9px;
+}
+
+.merger-json-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-sm);
+}
+
+.merger-paste-area {
+    display: grid;
+    gap: var(--sp-sm);
+}
+
+.merger-paste-area .merger-textarea {
+    min-height: 120px;
+}
+
+.merger-textarea {
+    width: 100%;
+    min-height: 220px;
+    padding: var(--sp-md);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    line-height: 1.5;
+}
+
+.merger-textarea:focus {
+    border-color: var(--accent);
+}
+
+.merger-output .merger-textarea {
+    min-height: 300px;
+}
+
+.merger-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-md);
+}
+
 .import-panel {
     margin-bottom: var(--sp-2xl);
     padding: var(--sp-lg);
