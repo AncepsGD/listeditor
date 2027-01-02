@@ -969,7 +969,7 @@ function initConsistencyEvaluator() {
       const autoFailNote = autoFailFillerRuns.length > 0 ?
         ` Auto-fail: ${autoFailFillerRuns.map(run =>
           `attempt #${run.origIndex + 1} (${run.autoFailProgress.toFixed(1)}% of peak after Start)`
-        ).join(', ')} ${autoFailFillerRuns.length === 1 ? 'falls' : 'fall'} in the >10% to 59% band.` :
+        ).join(', ')} ${autoFailFillerRuns.length === 1 ? 'falls' : 'fall'} in the non-qualifying filler auto-fail band (>10% to 59% of peak).` :
         '';
       const trimmedRunNote = trimmedRunCount > 0 ?
         subsetSearchApplied ?
@@ -1043,7 +1043,7 @@ function initConsistencyEvaluator() {
       autoFailDetail.textContent = autoFailFillerRuns.length > 0 ?
         autoFailFillerRuns.map(run =>
           `#${run.origIndex + 1}: ${run.autoFailProgress.toFixed(1)}% of peak after Start`
-        ).join('; ') + ' (auto-fail range: >10%–59%)' :
+        ).join('; ') + ' (non-qualifying filler range: >10%–59%)' :
         'No scored runs trigger the auto-fail rule.';
     }
 
