@@ -843,33 +843,55 @@ function initConsistencyEvaluator() {
     if (baselineValid && withOrder.length >= 2) {
       let passingEvaluation = null;
       let passingIndexes = null;
-      for (let windowSize = withOrder.length; windowSize >= 2 && !passingEvaluation; windowSize -= 1) {
-        let bestWindowEvaluation = null;
-        let bestWindowIndexes = null;
-        for (let start = 0; start <= withOrder.length - windowSize; start += 1) {
-          if (evaluationsChecked >= maxSubsetEvaluations) break;
-          const candidateRuns = withOrder.slice(start, start + windowSize);
-          evaluationsChecked += 1;
-          const candidate = evaluateRunSet(candidateRuns, false);
-          const isBetterPassingWindow = candidate.passed && (
-            !bestWindowEvaluation ||
-            candidate.qualifyingCount > bestWindowEvaluation.qualifyingCount ||
-            (candidate.qualifyingCount === bestWindowEvaluation.qualifyingCount &&
-              candidate.score > bestWindowEvaluation.score) ||
-            (candidate.qualifyingCount === bestWindowEvaluation.qualifyingCount &&
-              candidate.score === bestWindowEvaluation.score &&
-              candidate.M > bestWindowEvaluation.M)
-          );
-          if (isBetterPassingWindow) {
-            bestWindowEvaluation = candidate;
-            bestWindowIndexes = new Set(candidateRuns.map(run => run.origIndex));
-          }
+      const submittedPeakIndexes = withOrder
+        .filter(run => run.end === submittedPeak)
+        .map(run => run.origIndex);
+      const peakIndexSet = new Set(submittedPeakIndexes);
+
+      const considerSubset = (candidateRuns) => {
+        if (evaluationsChecked >= maxSubsetEvaluations) return;
+        if (!candidateRuns.some(run => peakIndexSet.has(run.origIndex))) return;
+        evaluationsChecked += 1;
+        const candidate = evaluateRunSet(candidateRuns, false);
+        const isBetterPassingSubset = candidate.passed && (
+          !passingEvaluation ||
+          candidateRuns.length > (passingIndexes?.size || 0) ||
+          (candidateRuns.length === (passingIndexes?.size || 0) &&
+            candidate.qualifyingCount > passingEvaluation.qualifyingCount) ||
+          (candidateRuns.length === (passingIndexes?.size || 0) &&
+            candidate.qualifyingCount === passingEvaluation.qualifyingCount &&
+            candidate.score > passingEvaluation.score) ||
+          (candidateRuns.length === (passingIndexes?.size || 0) &&
+            candidate.qualifyingCount === passingEvaluation.qualifyingCount &&
+            candidate.score === passingEvaluation.score &&
+            candidate.M > passingEvaluation.M)
+        );
+        if (isBetterPassingSubset) {
+          passingEvaluation = candidate;
+          passingIndexes = new Set(candidateRuns.map(run => run.origIndex));
         }
-        if (bestWindowEvaluation) {
-          passingEvaluation = bestWindowEvaluation;
-          passingIndexes = bestWindowIndexes;
+      };
+
+      const enumerateSubsets = (subsetSize, nextIndex, chosen) => {
+        if (evaluationsChecked >= maxSubsetEvaluations) return false;
+        if (chosen.length === subsetSize) {
+          considerSubset(chosen.slice());
+          return evaluationsChecked >= maxSubsetEvaluations;
         }
-        if (evaluationsChecked >= maxSubsetEvaluations) break;
+        const remainingNeeded = subsetSize - chosen.length;
+        for (let i = nextIndex; i <= withOrder.length - remainingNeeded; i += 1) {
+          const run = withOrder[i];
+          chosen.push(run);
+          if (enumerateSubsets(subsetSize, i + 1, chosen)) return true;
+          chosen.pop();
+        }
+        return false;
+      };
+
+      for (let subsetSize = withOrder.length;
+        subsetSize >= 2 && !passingEvaluation && evaluationsChecked < maxSubsetEvaluations;
+        subsetSize -= 1) {
+        enumerateSubsets(subsetSize, 0, []);
       }
 
       if (passingEvaluation) {
